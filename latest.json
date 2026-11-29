@@ -1,7 +1,7 @@
 {
-  "tag_name": "v2.8.29",
+  "tag_name": "v2.8.30",
   "html_url": "https://mdesk.imcq.top/releases/",
-  "body": "# M·Desk 2.8.29\n\n## 本次更新内容\n\n### M·Desk 2.8.29\n\n- 完善密码分享在嵌入页面中的访问会话，预览、缩略图、下载、打包和上传继续沿用当前会话，退出后立即失效，且不会串用到其他分享。\n- 分享页面支持作为嵌入内容打开，并避免访问地址或分享会话通过 Referer 泄露；复制预览链接时自动移除密码和会话参数。\n- 完善 FRPC、FRPS、EasyTier 和 Cloudflare Tunnel 的组网实例管理，统一支持多实例切换、重命名、启停、运行状态和日志查看。\n- 完善 EasyTier 当前组网 IP 展示与快捷复制。\n- 完善 Cloudflare Tunnel 的快速/命名隧道配置、健康检查、Edge IP 默认值、公网链接获取与复制，以及异常状态提示。\n- 完善 FRPC、EasyTier 和 Cloudflare Tunnel 的内核下载与更新流程，增加镜像回退、下载源测速、缓存、完整性校验、网络重试和失败回滚；FRPS 的配置、实例、运行状态和日志体验同步完善。\n- 同步应用中心 Restic Backup 0.2.17。\n\n### M·Desk 管理器 0.1.26\n\n- 恢复或切换到管理器窗口时，锁定页的 PIN 输入框会自动获得焦点，改善重新打开窗口后的登录体验。\n- 修正终端全选快捷键的焦点判定，仅在终端获得焦点时响应，避免影响管理器其他文本操作。\n",
+  "body": "# M·Desk 2.8.30\n\n## 本次更新内容\n\n### M·Desk 2.8.30\n\n- 终端新增 Ctrl+Shift+C/X/V/A/K 复制、剪切、粘贴、全选和清屏操作，并在右键菜单与快捷键说明中提供对应入口。\n- 应用中心已安装列表支持识别在线商店的新版本，并可直接进入升级流程；升级会保留现有数据并迁移新增配置项。\n- 完善远程接管会话失效后的断线提示和重新连接流程，可直接补填远端地址、用户名和密码，或返回登录页面。\n- 同步应用中心 Restic Backup 0.2.20。\n\n### M·Desk 管理器 0.1.27\n\n- 完善远程桌面连接反馈，分步骤显示连接进度；连接失败时保留标签，标明失败环节并提供错误说明与重新连接入口。\n- 优化已连接桌面的重新打开、标签切换和后台连接，避免重复标签、重置远端页面或抢占当前页面，并提升刷新、关闭和重连过程中的标签顺序稳定性。\n- 代理远端 M·Desk 时，动态页面和接口不再使用旧缓存，应用中心与桌面快捷方式使用实际远端地址。\n- 修正管理器从最小化或托盘恢复后 WebView 尺寸与输入焦点异常的问题。\n",
   "assets": [
     {
       "os": "linux",
@@ -9,11 +9,11 @@
       "name": "MDesk-linux-amd64",
       "urls": [
         "https://mdesk.imcq.top/releases/MDesk-linux-amd64",
-        "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.29/MDesk-linux-amd64"
+        "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.30/MDesk-linux-amd64"
       ],
       "browser_download_url": "https://mdesk.imcq.top/releases/MDesk-linux-amd64",
-      "size": 32428194,
-      "sha256": "26a69002af406666515359ae2c1e263a583f48cf32164d1fbd044c7053bdc45a"
+      "size": 32432290,
+      "sha256": "e428a2438d570c9f8dce6b89e75d92a7ddfd1bb43730645b48cf6b181a16be7a"
     },
     {
       "os": "linux",
@@ -21,11 +21,11 @@
       "name": "MDesk-linux-arm64",
       "urls": [
         "https://mdesk.imcq.top/releases/MDesk-linux-arm64",
-        "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.29/MDesk-linux-arm64"
+        "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.30/MDesk-linux-arm64"
       ],
       "browser_download_url": "https://mdesk.imcq.top/releases/MDesk-linux-arm64",
       "size": 30212258,
-      "sha256": "f7c246e11bb3abe8384110411f32ecebb5afc05d73ae11666b4c89b59662b86f"
+      "sha256": "791d7d54a76e8f3cb78fdfb1fb33467c3478bd48dc487f8f39b38f0adbed2e9f"
     },
     {
       "os": "linux",
@@ -33,11 +33,11 @@
       "name": "MDesk-linux-armv7",
       "urls": [
         "https://mdesk.imcq.top/releases/MDesk-linux-armv7",
-        "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.29/MDesk-linux-armv7"
+        "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.30/MDesk-linux-armv7"
       ],
       "browser_download_url": "https://mdesk.imcq.top/releases/MDesk-linux-armv7",
       "size": 30671010,
-      "sha256": "22ca59dcdebe61b2ade7524ec271c77fac8c8f31b08df5db78648c2b0bdc539a"
+      "sha256": "c625e63cbb3acd2262f3ae44891d59824498da3b0e49134d7bef195ae35baaf1"
     }
   ]
 }
