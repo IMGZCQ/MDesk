@@ -104,7 +104,7 @@ M•Desk 以 Linux 为主要运行环境，同时提供 Windows、Docker 与 fnO
 | Linux amd64 | `MDesk-linux-amd64` | 适用于常见 x86_64 设备 |
 | Linux arm64 | `MDesk-linux-arm64` | 适用于 ARM64 设备 |
 | Linux armv7 | `MDesk-linux-armv7` | 适用于 32 位 ARMv7 设备 |
-| fnOS | `MDesk_2.8.30.fpk` | 支持 amd64 与 arm64 |
+| fnOS | `MDesk_2.8.31.fpk` | 支持 amd64 与 arm64 |
 
 <a id="linux-install"></a>
 
@@ -300,7 +300,7 @@ Docker 管理需要挂载 Docker Socket。文件管理与终端默认只看到�
 
 ### fnOS FPK（平台专用）
 
-1. 从 [Releases](https://github.com/IMGZCQ/MDesk/releases) 下载最新的 `MDesk_2.8.30.fpk`。
+1. 从 [Releases](https://github.com/IMGZCQ/MDesk/releases) 下载最新的 `MDesk_2.8.31.fpk`。
 2. 在 fnOS「应用中心」选择本地安装，上传 FPK 并打开安装向导。
 3. 设置访问端口、访问协议、管理员密码与密码确认。默认协议为 HTTP，默认端口为 `19188`。
 4. 安装完成后，从 fnOS 桌面或按安装时选择的协议和端口打开管理入口。FPK 安装向导已经建立管理员密码，不再走普通 Linux 部署的首次访问设密页面。
@@ -353,6 +353,19 @@ MDesk 使用手册.md      用户使用、部署与参数说明
 > 服务健康检查固定使用 `GET/HEAD /@mdesk/healthz`，与管理入口路径无关；一键安装脚本也使用该端点探测启动状态。
 
 ## 更新日志
+
+### 2.8.31
+
+- 系统状态新增公网 IP 与 IP 归属地展示，支持多查询源回退、缓存和刷新重试。
+- 完善终端清屏与重连后的输出定位，减少清屏后继续输入时出现的显示错位。
+- 代码编辑器为保存、复制、粘贴等常用操作显示明确反馈，并在加载超时后自动重试、提供“重试加载”入口。
+- 同步应用中心 Restic Backup 0.2.27。
+
+### M·Desk 管理器 0.1.28
+
+- 完善连接路由与实际代理状态展示，连接配置变更后明确提示需要重新连接。
+- 动态代理页面和接口响应不再使用旧缓存，同时继续缓存静态资源，减少切换连接后显示旧页面及慢响应中断。
+- 调整界面样式布局及其他细节。
 
 ### 2.8.30
 
