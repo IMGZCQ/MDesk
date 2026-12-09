@@ -1,43 +1,43 @@
 {
-  "tag_name": "v2.8.32",
-  "html_url": "https://mdesk.imcq.top/releases/",
-  "body": "# M·Desk 2.8.32\n\n## 本次更新内容\n\n### M·Desk 2.8.32\n\n- 完善 Cloudflare Tunnel 的运行状态与错误提示，可区分限流、DNS、TLS、认证和配置问题；自动重试期间保留等待状态，避免界面错误显示为正在启动。\n- 优化 Cloudflare Tunnel 配置应用与重启逻辑，仅在实际配置发生变化时更新并重启，避免等价配置反复中断隧道。\n- 完善 Windows 桌面版终端切换后的焦点恢复与全选快捷键处理，减少窗口恢复后快捷键失效或影响其他输入框的问题。\n\n### M·Desk 管理器 0.1.29\n\n- 更新版本信息与 Windows 构建资源，并与 M·Desk 2.8.32 同步发布。\n",
-  "assets": [
-    {
-      "os": "linux",
-      "arch": "amd64",
-      "name": "MDesk-linux-amd64",
-      "urls": [
-        "https://mdesk.imcq.top/releases/MDesk-linux-amd64",
-        "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.32/MDesk-linux-amd64"
-      ],
-      "browser_download_url": "https://mdesk.imcq.top/releases/MDesk-linux-amd64",
-      "size": 32501922,
-      "sha256": "4dd84c71fc7dc71b5f7a2499b1f801c77b074d2ca9ca535c1ed5c12033dd35fa"
-    },
-    {
-      "os": "linux",
-      "arch": "arm64",
-      "name": "MDesk-linux-arm64",
-      "urls": [
-        "https://mdesk.imcq.top/releases/MDesk-linux-arm64",
-        "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.32/MDesk-linux-arm64"
-      ],
-      "browser_download_url": "https://mdesk.imcq.top/releases/MDesk-linux-arm64",
-      "size": 30277794,
-      "sha256": "e8e9a3c59f258a9440c43152b03d47e4679bddf8a0fcfcfeeef85d06868c0742"
-    },
-    {
-      "os": "linux",
-      "arch": "arm",
-      "name": "MDesk-linux-armv7",
-      "urls": [
-        "https://mdesk.imcq.top/releases/MDesk-linux-armv7",
-        "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.32/MDesk-linux-armv7"
-      ],
-      "browser_download_url": "https://mdesk.imcq.top/releases/MDesk-linux-armv7",
-      "size": 30802082,
-      "sha256": "82977f19552071966eda4d132081919cf266b83a37eb46e98d628d1a187c3d3a"
-    }
-  ]
+    "tag_name":  "v2.8.33",
+    "html_url":  "https://mdesk.imcq.top/releases/",
+    "body":  "# M·Desk 2.8.33\n\n\u003e 本次发布适用于 Windows、Linux 与 fnOS；请按设备架构和用途选择对应文件。\n\n## 本次更新内容\n\n### M·Desk 2.8.33\n\n- 分享与收集模式下，访客在浏览目录时可直接上传到当前子目录；上传前校验目标目录与分享根目录，目录失效或被替换时给出明确提示并清理临时文件。\n- 完善快捷隧道的启动与恢复：等待公网地址期间保持启动状态，超时或注册丢失后自动重启并发布新地址，限流等待状态不再误显示为已启动。\n- 完善 M·Desk ID 与隧道修复的协同：同步或修复失败时保留有效租约，避免短暂网络异常导致 ID 被释放。\n- 优化隧道配置导入与自动启动：从命令行导入配置时保留已有模块配置和自动启动偏好。\n\n### M·Desk 管理器 0.1.30\n\n- 完善远程连接协议协商，连接失败时按备用协议自动回退，并保留实际连接状态提示。\n- 更新版本信息与 Windows 构建资源，并与 M·Desk 2.8.33 同步发布。",
+    "assets":  [
+                   {
+                       "os":  "linux",
+                       "arch":  "amd64",
+                       "name":  "MDesk-linux-amd64",
+                       "urls":  [
+                                    "https://mdesk.imcq.top/releases/MDesk-linux-amd64",
+                                    "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.33/MDesk-linux-amd64"
+                                ],
+                       "browser_download_url":  "https://mdesk.imcq.top/releases/MDesk-linux-amd64",
+                       "size":  32985248,
+                       "sha256":  "19946eefd08e5fbde90751f81a24455756767d826557a8837d7b25e1b7bf7b42"
+                   },
+                   {
+                       "os":  "linux",
+                       "arch":  "arm64",
+                       "name":  "MDesk-linux-arm64",
+                       "urls":  [
+                                    "https://mdesk.imcq.top/releases/MDesk-linux-arm64",
+                                    "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.33/MDesk-linux-arm64"
+                                ],
+                       "browser_download_url":  "https://mdesk.imcq.top/releases/MDesk-linux-arm64",
+                       "size":  30736544,
+                       "sha256":  "89b979b77e176eeb261baece51f379fa26534c739fc1d36def81b1d60df80a18"
+                   },
+                   {
+                       "os":  "linux",
+                       "arch":  "arm",
+                       "name":  "MDesk-linux-armv7",
+                       "urls":  [
+                                    "https://mdesk.imcq.top/releases/MDesk-linux-armv7",
+                                    "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.33/MDesk-linux-armv7"
+                                ],
+                       "browser_download_url":  "https://mdesk.imcq.top/releases/MDesk-linux-armv7",
+                       "size":  31522976,
+                       "sha256":  "92ecf67c52eca06c02d3b8f9d0361f777efc59364ebcf058ca067fa48bf3e4a6"
+                   }
+               ]
 }

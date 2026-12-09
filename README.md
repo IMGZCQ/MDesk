@@ -104,7 +104,7 @@ M•Desk 以 Linux 为主要运行环境，同时提供 Windows、Docker 与 fnO
 | Linux amd64 | `MDesk-linux-amd64` | 适用于常见 x86_64 设备 |
 | Linux arm64 | `MDesk-linux-arm64` | 适用于 ARM64 设备 |
 | Linux armv7 | `MDesk-linux-armv7` | 适用于 32 位 ARMv7 设备 |
-| fnOS | `MDesk_2.8.32.fpk` | 支持 amd64 与 arm64 |
+| fnOS | `MDesk_2.8.33.fpk` | 支持 amd64 与 arm64 |
 
 <a id="linux-install"></a>
 
@@ -300,7 +300,7 @@ Docker 管理需要挂载 Docker Socket。文件管理与终端默认只看到�
 
 ### fnOS FPK（平台专用）
 
-1. 从 [Releases](https://github.com/IMGZCQ/MDesk/releases) 下载最新的 `MDesk_2.8.32.fpk`。
+1. 从 [Releases](https://github.com/IMGZCQ/MDesk/releases) 下载最新的 `MDesk_2.8.33.fpk`。
 2. 在 fnOS「应用中心」选择本地安装，上传 FPK 并打开安装向导。
 3. 设置访问端口、访问协议、管理员密码与密码确认。默认协议为 HTTP，默认端口为 `19188`。
 4. 安装完成后，从 fnOS 桌面或按安装时选择的协议和端口打开管理入口。FPK 安装向导已经建立管理员密码，不再走普通 Linux 部署的首次访问设密页面。
@@ -353,6 +353,18 @@ MDesk 使用手册.md      用户使用、部署与参数说明
 > 服务健康检查固定使用 `GET/HEAD /@mdesk/healthz`，与管理入口路径无关；一键安装脚本也使用该端点探测启动状态。
 
 ## 更新日志
+
+### 2.8.33
+
+- 分享与收集模式下，访客在浏览目录时可直接上传到当前子目录；上传前校验目标目录与分享根目录，目录失效或被替换时给出明确提示并清理临时文件。
+- 完善快捷隧道的启动与恢复：等待公网地址期间保持启动状态，超时或注册丢失后自动重启并发布新地址，限流等待状态不再误显示为已启动。
+- 完善 M·Desk ID 与隧道修复的协同：同步或修复失败时保留有效租约，避免短暂网络异常导致 ID 被释放。
+- 优化隧道配置导入与自动启动：从命令行导入配置时保留已有模块配置和自动启动偏好。
+
+### M·Desk 管理器 0.1.30
+
+- 完善远程连接协议协商，连接失败时按备用协议自动回退，并保留实际连接状态提示。
+- 更新版本信息与 Windows 构建资源，并与 M·Desk 2.8.33 同步发布。
 
 ### 2.8.32
 
