@@ -1,43 +1,43 @@
 {
-    "tag_name":  "v2.8.33",
-    "html_url":  "https://mdesk.imcq.top/releases/",
-    "body":  "# M·Desk 2.8.33\n\n\u003e 本次发布适用于 Windows、Linux 与 fnOS；请按设备架构和用途选择对应文件。\n\n## 本次更新内容\n\n### M·Desk 2.8.33\n\n- 分享与收集模式下，访客在浏览目录时可直接上传到当前子目录；上传前校验目标目录与分享根目录，目录失效或被替换时给出明确提示并清理临时文件。\n- 完善快捷隧道的启动与恢复：等待公网地址期间保持启动状态，超时或注册丢失后自动重启并发布新地址，限流等待状态不再误显示为已启动。\n- 完善 M·Desk ID 与隧道修复的协同：同步或修复失败时保留有效租约，避免短暂网络异常导致 ID 被释放。\n- 优化隧道配置导入与自动启动：从命令行导入配置时保留已有模块配置和自动启动偏好。\n\n### M·Desk 管理器 0.1.30\n\n- 完善远程连接协议协商，连接失败时按备用协议自动回退，并保留实际连接状态提示。\n- 更新版本信息与 Windows 构建资源，并与 M·Desk 2.8.33 同步发布。",
-    "assets":  [
-                   {
-                       "os":  "linux",
-                       "arch":  "amd64",
-                       "name":  "MDesk-linux-amd64",
-                       "urls":  [
-                                    "https://mdesk.imcq.top/releases/MDesk-linux-amd64",
-                                    "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.33/MDesk-linux-amd64"
-                                ],
-                       "browser_download_url":  "https://mdesk.imcq.top/releases/MDesk-linux-amd64",
-                       "size":  32985248,
-                       "sha256":  "19946eefd08e5fbde90751f81a24455756767d826557a8837d7b25e1b7bf7b42"
-                   },
-                   {
-                       "os":  "linux",
-                       "arch":  "arm64",
-                       "name":  "MDesk-linux-arm64",
-                       "urls":  [
-                                    "https://mdesk.imcq.top/releases/MDesk-linux-arm64",
-                                    "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.33/MDesk-linux-arm64"
-                                ],
-                       "browser_download_url":  "https://mdesk.imcq.top/releases/MDesk-linux-arm64",
-                       "size":  30736544,
-                       "sha256":  "89b979b77e176eeb261baece51f379fa26534c739fc1d36def81b1d60df80a18"
-                   },
-                   {
-                       "os":  "linux",
-                       "arch":  "arm",
-                       "name":  "MDesk-linux-armv7",
-                       "urls":  [
-                                    "https://mdesk.imcq.top/releases/MDesk-linux-armv7",
-                                    "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.33/MDesk-linux-armv7"
-                                ],
-                       "browser_download_url":  "https://mdesk.imcq.top/releases/MDesk-linux-armv7",
-                       "size":  31522976,
-                       "sha256":  "92ecf67c52eca06c02d3b8f9d0361f777efc59364ebcf058ca067fa48bf3e4a6"
-                   }
-               ]
+  "tag_name": "v2.8.33",
+  "html_url": "https://mdesk.imcq.top/releases/",
+  "body": "# M·Desk 2.8.33\n\n> 本次发布适用于 Windows、Linux 与 fnOS；请按设备架构和用途选择对应文件。\n\n## 本次更新内容\n\n### M·Desk 2.8.33\n\n- 分享与收集模式下，访客在浏览目录时可直接上传到当前子目录；上传前校验目标目录与分享根目录，目录失效或被替换时给出明确提示并清理临时文件。\n- 完善快捷隧道的启动与恢复：等待公网地址期间保持启动状态，超时或注册丢失后自动重启并发布新地址，限流等待状态不再误显示为已启动。\n- 完善 M·Desk ID 与隧道修复的协同：同步或修复失败时保留有效租约，避免短暂网络异常导致 ID 被释放。\n- 优化隧道配置导入与自动启动：从命令行导入配置时保留已有模块配置和自动启动偏好。\n\n### M·Desk 管理器 0.1.30\n\n- 完善远程连接协议协商，连接失败时按备用协议自动回退，并保留实际连接状态提示。\n- 更新版本信息与 Windows 构建资源，并与 M·Desk 2.8.33 同步发布。\n\n## 下载（v2.8.33）\n\n| 平台 | 文件 | 大小 | 下载 |\n| :-- | :-- | --: | :--: |\n| Windows 服务版 | `MDesk-Windows-服务版.exe` | 31.85 MB | [下载](https://github.com/IMGZCQ/MDesk/releases/download/v2.8.33/MDesk-Windows-Service.exe) |\n| Windows 桌面版 | `MDesk-Windows-桌面版.exe` | 32.38 MB | [下载](https://github.com/IMGZCQ/MDesk/releases/download/v2.8.33/MDesk-Windows-Desktop.exe) |\n| Windows 连接管理器 | `MDesk管理器.exe` | 11.80 MB | [下载](https://github.com/IMGZCQ/MDesk/releases/download/v2.8.33/MDesk-Manager.exe) |\n| Linux amd64 | `MDesk-linux-amd64` | 31.46 MB | [下载](https://github.com/IMGZCQ/MDesk/releases/download/v2.8.33/MDesk-linux-amd64) |\n| Linux arm64 | `MDesk-linux-arm64` | 29.31 MB | [下载](https://github.com/IMGZCQ/MDesk/releases/download/v2.8.33/MDesk-linux-arm64) |\n| Linux armv7 | `MDesk-linux-armv7` | 30.06 MB | [下载](https://github.com/IMGZCQ/MDesk/releases/download/v2.8.33/MDesk-linux-armv7) |\n| fnOS 安装包 | `MDesk_2.8.33.fpk` | 26.18 MB | [下载](https://github.com/IMGZCQ/MDesk/releases/download/v2.8.33/MDesk_2.8.33.fpk) |\n\n## SHA-256 校验\n\n<details>\n<summary><strong>查看 SHA-256 校验值</strong></summary>\n\n```text\nE8E8D46C77700599DF37FB58DD821B4D3DBF07635D5C51A64C3817D52000B5E2  MDesk-Windows-服务版.exe\nDFD188D7CE93863051E8D58422DB79B8A1F7BF8C1120A05B0923D952BD2911FB  MDesk-Windows-桌面版.exe\n57B88157D00F6C2F29B2D26724D719ADD0C8E4B20FB9783C0B068A56B0416A81  MDesk管理器.exe\n19946EEFD08E5FBDE90751F81A24455756767D826557A8837D7B25E1B7BF7B42  MDesk-linux-amd64\n89B979B77E176EEB261BAECE51F379FA26534C739FC1D36DEF81B1D60DF80A18  MDesk-linux-arm64\n92ECF67C52ECA06C02D3B8F9D0361F777EFC59364EBCF058CA067FA48BF3E4A6  MDesk-linux-armv7\n69AB03529268434C56E8F5068585517EC2C92CEC1809DD7C3D17A3A7672FBD4C  MDesk_2.8.33.fpk\n```\n\n</details>\n\n## 安装说明\n\n### Linux 一键安装（推荐）\n\n适合大多数 Linux 服务器与 NAS。脚本会自动识别 `amd64`、`arm64` 或 `armv7`，并适配 systemd、OpenRC、SysV 或独立后台进程。\n\n国内环境：\n\n```bash\nbash <(curl -fSL# https://fndesk.imcq.top/?url=mdesk)\n```\n\n国外环境：\n\n```bash\nbash <(curl -fSL# https://raw.githubusercontent.com/IMGZCQ/MDesk/main/install.sh)\n```\n\n脚本会完成下载校验、服务注册、健康检查和开机启动配置。打开管理地址后，设置 8 到 128 位且同时包含字母和数字的管理员密码。\n\n### Linux 独立二进制\n\n适合需要自行控制路径、端口、数据目录、进程守护或服务注册方式的 Linux 环境。请从上方下载表选择与设备架构一致的文件，放入可写目录后运行：\n\n```bash\nchmod +x ./MDesk-linux-amd64\n./MDesk-linux-amd64\n```\n\nARM64 与 ARMv7 设备请分别替换为 `MDesk-linux-arm64`、`MDesk-linux-armv7`。程序会在同级目录创建 `data`；长期运行建议交给 systemd、OpenRC 或自选进程守护。\n\n### Docker Compose\n\n适合已经运行 Docker，并希望用 Compose 管理数据卷、容器重建与版本升级的环境。将以下内容保存为 `compose.yaml`：\n\n```yaml\nservices:\n  MDesk:\n    container_name: MDesk\n    image: imgzcq/mdesk\n    network_mode: host\n    restart: always\n    command: [\"-port\", \"19188\"]\n    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock\n      - ./data:/usr/local/bin/data\n      # - /var/apps:/var/apps\n      # - /vol1:/vol1\n```\n\n```bash\ndocker compose up -d\n```\n\n不需要 Docker 管理功能时可以不挂载 `/var/run/docker.sock`；挂载后容器将获得较高的宿主机控制权限。飞牛应用相关挂载仅在 fnOS 使用应用接入时启用，并按实际存储卷调整 `/vol1`。\n\n### Windows 服务版与桌面版\n\n- `MDesk-Windows-服务版.exe`：适合长期后台运行，通过浏览器访问管理界面。\n- `MDesk-Windows-桌面版.exe`：适合在 Windows 桌面直接使用，以独立窗口承载管理界面。\n\n将程序放入可写目录后运行，首次打开管理入口时设置管理员密码。更新时替换 `.exe` 并保留同级 `data` 数据目录。\n\n### Windows 连接管理器（独立客户端）\n\n`MDesk管理器.exe` 用于集中保存、检测并切换多个远程 M·Desk 与 SSH 主机，不包含 M·Desk 服务端，也不属于服务端部署方式。运行环境为 Windows 10/11 x64，并需要 Microsoft Edge WebView2 Evergreen Runtime。\n\n### fnOS FPK\n\n下载 `MDesk_2.8.33.fpk`，在飞牛 fnOS 应用中心选择本地安装。安装向导会要求确认访问协议、端口、管理员密码与密码确认；安装完成后从 fnOS 桌面打开。\n\n应用配置不负责修改管理员密码。通过应用中心升级会保留现有数据；重装 FPK 会重设管理员密码。\n\n## 升级与回滚\n\n- **Linux 管理界面**：管理员可在系统状态点击“立即更新”。更新器会匹配当前架构并校验文件大小与 SHA-256，由独立后台任务完成下载、停止、替换、重启、健康检查与版本探测；失败时自动恢复原程序。\n- **Linux 一键安装**：也可使用 `sudo mdeskctl update` 在后台升级，并使用 `sudo mdeskctl status` 查看进度。流程包含下载校验、服务重启、健康检查和失败回滚；仍建议先备份 `data`。\n- **Linux 独立二进制**：停止服务并备份程序与 `data`，替换为目标架构的新二进制后启动并检查日志。回滚时恢复旧程序及匹配的数据备份。\n- **Docker Compose**：保持 `compose.yaml` 与 `data` 挂载不变，执行 `docker compose pull` 和 `docker compose up -d`。回滚时把镜像标签改回原版本并用原配置重建，操作前先备份数据卷。\n- **Windows**：退出程序并备份同级 `data`，再替换服务版或桌面版程序。回滚时恢复旧程序与匹配的数据备份。\n- **Windows 连接管理器**：下载并替换 `MDesk管理器.exe`。已保存的连接、登录资料和凭据由管理器自身管理，升级前仍建议通过内置备份功能保留配置。\n- **fnOS FPK**：可在系统状态使用自动更新，也可通过 fnOS 应用中心升级，现有数据会保留。需要回退时，先备份数据，再按 fnOS 支持的本地安装流程安装目标旧版 FPK；重装会重新设置管理员密码。\n\n## 相关文档\n\n| 资源 | 链接 |\n| :-- | :-- |\n| 官方网站 | [mdesk.imcq.top](https://mdesk.imcq.top/) |\n| 开发文档 | [mdesk.imcq.top/developer](https://mdesk.imcq.top/developer/index.html) |\n| 使用手册 | [MDesk 使用手册](https://github.com/IMGZCQ/MDesk/blob/main/MDesk%20%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.md) |\n| GitHub 仓库 | [github.com/IMGZCQ/MDesk](https://github.com/IMGZCQ/MDesk) |\n| Release 页面 | [v2.8.33](https://github.com/IMGZCQ/MDesk/releases/tag/v2.8.33) |\n",
+  "assets": [
+    {
+      "os": "linux",
+      "arch": "amd64",
+      "name": "MDesk-linux-amd64",
+      "urls": [
+        "https://mdesk.imcq.top/releases/MDesk-linux-amd64",
+        "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.33/MDesk-linux-amd64"
+      ],
+      "browser_download_url": "https://mdesk.imcq.top/releases/MDesk-linux-amd64",
+      "size": 32985248,
+      "sha256": "19946eefd08e5fbde90751f81a24455756767d826557a8837d7b25e1b7bf7b42"
+    },
+    {
+      "os": "linux",
+      "arch": "arm64",
+      "name": "MDesk-linux-arm64",
+      "urls": [
+        "https://mdesk.imcq.top/releases/MDesk-linux-arm64",
+        "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.33/MDesk-linux-arm64"
+      ],
+      "browser_download_url": "https://mdesk.imcq.top/releases/MDesk-linux-arm64",
+      "size": 30736544,
+      "sha256": "89b979b77e176eeb261baece51f379fa26534c739fc1d36def81b1d60df80a18"
+    },
+    {
+      "os": "linux",
+      "arch": "arm",
+      "name": "MDesk-linux-armv7",
+      "urls": [
+        "https://mdesk.imcq.top/releases/MDesk-linux-armv7",
+        "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.33/MDesk-linux-armv7"
+      ],
+      "browser_download_url": "https://mdesk.imcq.top/releases/MDesk-linux-armv7",
+      "size": 31522976,
+      "sha256": "92ecf67c52eca06c02d3b8f9d0361f777efc59364ebcf058ca067fa48bf3e4a6"
+    }
+  ]
 }
