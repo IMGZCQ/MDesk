@@ -12,8 +12,8 @@
         "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.37/MDesk-linux-amd64"
       ],
       "browser_download_url": "https://mdesk.imcq.top/releases/MDesk-linux-amd64",
-      "size": 33210528,
-      "sha256": "e78d5ad2adee6c675f0490eea37b0bcbaf4a5fb34731e7baa6d386c0ee719b03"
+      "size": 33214624,
+      "sha256": "0f47eda1db8f943572a76cc6a4cd8cfac983249caf095fd7fde69338b619a540"
     },
     {
       "os": "linux",
@@ -24,8 +24,8 @@
         "https://github.com/IMGZCQ/MDesk/releases/download/v2.8.37/MDesk-linux-arm64"
       ],
       "browser_download_url": "https://mdesk.imcq.top/releases/MDesk-linux-arm64",
-      "size": 30867616,
-      "sha256": "3d109b4ee4f0ee7430dc0301ece9bbe929a488fb5d5132df4a526e02d77ea4f5"
+      "size": 30933152,
+      "sha256": "d5fd8ce04ac9c1a5f61a8b9fd9b875226c2a49470ba52d56f3e9f2e0d263a820"
     },
     {
       "os": "linux",
@@ -37,7 +37,7 @@
       ],
       "browser_download_url": "https://mdesk.imcq.top/releases/MDesk-linux-armv7",
       "size": 31719584,
-      "sha256": "056e285c2861bf9abb25b6db62ec61653859bc245d9661102e803ad224615e4f"
+      "sha256": "640eb5728bf7d7a607017604ca49941a57c7af950e7e1775839ae0fcc662f772"
     }
   ]
 }
