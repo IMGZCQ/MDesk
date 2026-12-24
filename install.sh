@@ -129,6 +129,9 @@ TARGET_VERSION_LOOKED_UP="no"
 DIRECT_RUN_DETECTED="no"
 DIRECT_RUN_PID=""
 DIRECT_RUN_CWD=""
+DIRECT_RUN_SUPERVISOR="no"
+DIRECT_RUN_SUPERVISOR_PID=""
+SUPERVISED_RESTART_TIMEOUT="${SUPERVISED_RESTART_TIMEOUT:-45}"
 DIRECT_RUN_ARGS=()
 DIRECT_RUN_ARG_COUNT="0"
 OLD_DIRECT_RUN_ARGS=()
@@ -268,7 +271,7 @@ M•Desk Linux 安装、升级与卸载脚本
   sudo mdeskctl reset-password      重置管理密码（删除密码配置并重新初始化）
 环境变量:
   MDESK_GITHUB_PROXY   GitHub 加速地址，英文逗号分隔，支持 {url} 占位符
-  MDESK_SERVICE_MODE   强制服务模式: systemd|openrc|sysv|process
+  MDESK_SERVICE_MODE   强制服务模式: systemd|openrc|sysv|process|supervised
 没有 systemd 时，脚本会自动尝试 OpenRC、SysV；如果都没有可用的
 服务管理器，则启动后台进程，并在 cron 可用时注册 @reboot 开机启动。
 EOF
@@ -456,6 +459,78 @@ is_mdesk_executable_name() {
     *) return 1 ;;
   esac
 }
+is_nfs_placeholder_name() {
+  local name="${1##*/}"
+  local suffix=""
+
+  case "${name}" in
+    .nfs*) ;;
+    *) return 1 ;;
+  esac
+  suffix="${name#.nfs}"
+  [ "${#suffix}" -ge 8 ] || return 1
+  case "${suffix}" in
+    *[!0-9a-fA-F]*) return 1 ;;
+  esac
+  return 0
+}
+# A running binary on NFS keeps its old inode under a ".nfsXXXX" placeholder
+# after an update renames the real file. Always resolve back to the real
+# sibling path so we stop, compare and replace the file the launcher expects.
+normalize_mdesk_executable_path() {
+  local executable="${1:-}"
+  local pid="${2:-}"
+  local directory=""
+  local name=""
+  local cwd=""
+  local argv0=""
+  local resolved=""
+  local -a argv=()
+
+  case "${executable}" in
+    *" (deleted)") executable="${executable% (deleted)}" ;;
+  esac
+  [ -n "${executable}" ] || return 0
+  name="${executable##*/}"
+  if ! is_nfs_placeholder_name "${name}"; then
+    printf '%s' "${executable}"
+    return 0
+  fi
+  directory="$(dirname "${executable}")"
+  # Only executable placeholders can be a running MDesk binary.
+  if [ ! -x "${executable}" ]; then
+    printf '%s' "${executable}"
+    return 0
+  fi
+  if [ -x "${directory}/MDesk" ]; then
+    printf '%s' "${directory}/MDesk"
+    return 0
+  fi
+
+  case "${pid}" in
+    ''|*[!0-9]*) ;;
+    *)
+      mapfile -d '' -t argv <"/proc/${pid}/cmdline" 2>/dev/null || true
+      argv0="${argv[0]:-}"
+      if [ -n "${argv0}" ]; then
+        if [ "${argv0#/}" = "${argv0}" ]; then
+          cwd="$(readlink "/proc/${pid}/cwd" 2>/dev/null || true)"
+          [ -n "${cwd}" ] || cwd="${directory}"
+          argv0="$(direct_run_path_value "${cwd}" "${argv0}")"
+        fi
+        if [ -f "${argv0}" ] && [ -r "${argv0}" ]; then
+          resolved="$(readlink -f "${argv0}" 2>/dev/null || true)"
+          printf '%s' "${resolved:-${argv0}}"
+          return 0
+        fi
+      fi
+      ;;
+  esac
+
+  # The real file is missing: report the path the replacement must be written
+  # to, so a failed earlier update can still be recovered by this install.
+  printf '%s' "${directory}/MDesk"
+}
 process_runtime_scheme() {
   local pid="$1"
   local scheme=""
@@ -568,6 +643,8 @@ write_direct_run_config() {
   printf 'DIRECT_RUN_DETECTED=%q\n' "${DIRECT_RUN_DETECTED}"
   printf 'DIRECT_RUN_PID=%q\n' "${DIRECT_RUN_PID}"
   printf 'DIRECT_RUN_CWD=%q\n' "${DIRECT_RUN_CWD}"
+  printf 'DIRECT_RUN_SUPERVISOR=%q\n' "${DIRECT_RUN_SUPERVISOR}"
+  printf 'DIRECT_RUN_SUPERVISOR_PID=%q\n' "${DIRECT_RUN_SUPERVISOR_PID}"
   printf 'DIRECT_RUN_ARG_COUNT=%q\n' "${DIRECT_RUN_ARG_COUNT}"
   for ((index = 0; index < DIRECT_RUN_ARG_COUNT; index++)); do
     printf 'DIRECT_RUN_ARG_%s=%q\n' "${index}" "${DIRECT_RUN_ARGS[${index}]}"
@@ -739,6 +816,10 @@ load_config() {
   INSTALL_DIR="${INSTALL_DIR:-${DEFAULT_INSTALL_DIR}}"
   PORT="${PORT:-${DEFAULT_PORT}}"
   BINARY="${BINARY:-${INSTALL_DIR}/MDesk}"
+  # Older installs may have persisted an NFS ".nfsXXXX" placeholder path;
+  # rewrite it to the real binary location before any compare or replace.
+  BINARY="$(normalize_mdesk_executable_path "${BINARY}")"
+  [ -n "${BINARY}" ] || BINARY="${INSTALL_DIR}/MDesk"
   if [ "${config_has_scheme}" = "no" ]; then
     detected_scheme="$(scheme_from_service_files || true)"
     if [ -z "${detected_scheme}" ]; then
@@ -1015,6 +1096,7 @@ scheme_from_live_mdesk_process() {
     case "${executable}" in
       *" (deleted)") executable="${executable% (deleted)}" ;;
     esac
+    executable="$(normalize_mdesk_executable_path "${executable}" "${pid}")"
     cmdline="$(tr '\000' ' ' <"/proc/${pid}/cmdline" 2>/dev/null || true)"
     process_matches_binary="no"
     [ "${executable}" = "${expected_binary}" ] && process_matches_binary="yes"
@@ -1052,14 +1134,24 @@ configure_direct_run_instance() {
   DIRECT_RUN_ARG_COUNT="${#DIRECT_RUN_ARGS[@]}"
   DIRECT_RUN_DETECTED="yes"
   DIRECT_RUN_PID="${pid}"
-  BINARY="${executable}"
-  INSTALL_DIR="$(dirname "${executable}")"
+  BINARY="$(normalize_mdesk_executable_path "${executable}" "${pid}")"
+  [ -n "${BINARY}" ] || BINARY="${executable}"
+  INSTALL_DIR="$(dirname "${BINARY}")"
   DATA_DIR="${INSTALL_DIR}/data"
   LOG_FILE="${INSTALL_DIR}/mdesk.log"
   CONSOLE_LOG="${INSTALL_DIR}/mdesk-console.log"
   PORT="${DEFAULT_PORT}"
   SCHEME="${DEFAULT_SCHEME}"
-  SERVICE_MODE="process"
+  DIRECT_RUN_SUPERVISOR="no"
+  DIRECT_RUN_SUPERVISOR_PID=""
+  if detect_direct_run_supervisor "${pid}"; then
+    DIRECT_RUN_SUPERVISOR="yes"
+  fi
+  [ -n "${SERVICE_MODE:-}" ] || SERVICE_MODE="$(direct_run_service_mode)"
+  if [ "${SERVICE_MODE}" = "process" ] && [ "${DIRECT_RUN_SUPERVISOR}" = "yes" ] &&
+     [ -z "${MDESK_SERVICE_MODE:-}" ]; then
+    SERVICE_MODE="supervised"
+  fi
 
   cwd="$(readlink "/proc/${pid}/cwd" 2>/dev/null || true)"
   if [ -n "${cwd}" ] && [ -d "${cwd}" ]; then
@@ -1081,6 +1173,46 @@ proc_parent_pid() {
   esac
   sed -n 's/^PPid:[[:space:]]*//p' "/proc/${pid}/status" 2>/dev/null |
     head -n 1
+}
+supervisor_comm_is_excluded() {
+  case "$1" in
+    systemd|init|openrc-init|launchd|sh|bash|dash|ash|zsh|ksh|ksh93|mksh|fish|csh|tcsh|busybox|screen|tmux|sudo|su|doas)
+      return 0
+      ;;
+  esac
+  return 1
+}
+detect_direct_run_supervisor() {
+  local pid="${1:-}"
+  local parent_pid=""
+  local parent_comm=""
+
+  case "${pid}" in
+    ''|*[!0-9]*) return 1 ;;
+  esac
+  parent_pid="$(proc_parent_pid "${pid}" || true)"
+  case "${parent_pid}" in
+    ''|*[!0-9]*) return 1 ;;
+  esac
+  [ "${parent_pid}" != "0" ] && [ "${parent_pid}" != "1" ] || return 1
+  [ "${parent_pid}" != "$$" ] || return 1
+  [ -d "/proc/${parent_pid}" ] || return 1
+  kill -0 "${parent_pid}" 2>/dev/null || return 1
+  parent_comm="$(tr -d '[:space:]' 2>/dev/null <"/proc/${parent_pid}/comm" || true)"
+  parent_comm="${parent_comm,,}"
+  [ -n "${parent_comm}" ] || return 1
+  if supervisor_comm_is_excluded "${parent_comm}"; then
+    return 1
+  fi
+  DIRECT_RUN_SUPERVISOR_PID="${parent_pid}"
+  return 0
+}
+direct_run_service_mode() {
+  if [ "${DIRECT_RUN_DETECTED}" = "yes" ] && [ "${DIRECT_RUN_SUPERVISOR}" = "yes" ]; then
+    printf 'supervised'
+  else
+    printf 'process'
+  fi
 }
 direct_pid_is_candidate() {
   local pid="$1"
@@ -1164,6 +1296,8 @@ scan_direct_mdesk_instances() {
   local pid_path=""
   local pid=""
   local executable=""
+  local raw_executable=""
+  local version_file=""
   local version=""
   local cached_version=""
   local health_version=""
@@ -1184,12 +1318,15 @@ scan_direct_mdesk_instances() {
     pid="${pid_path##*/}"
     [ "${pid}" = "$$" ] && continue
     kill -0 "${pid}" 2>/dev/null || continue
+    process_is_sidecar_guard "${pid}" && continue
 
-    executable="$(readlink "/proc/${pid}/exe" 2>/dev/null || true)"
-    case "${executable}" in
-      *" (deleted)") executable="${executable% (deleted)}" ;;
+    raw_executable="$(readlink "/proc/${pid}/exe" 2>/dev/null || true)"
+    case "${raw_executable}" in
+      *" (deleted)") raw_executable="${raw_executable% (deleted)}" ;;
     esac
-    [ -n "${executable}" ] && [ -f "${executable}" ] && [ -r "${executable}" ] || continue
+    [ -n "${raw_executable}" ] && [ -r "${raw_executable}" ] || continue
+    executable="$(normalize_mdesk_executable_path "${raw_executable}" "${pid}")"
+    [ -n "${executable}" ] || executable="${raw_executable}"
 
     mapfile -d '' -t argv <"/proc/${pid}/cmdline" 2>/dev/null || true
     [ "${#argv[@]}" -gt 0 ] || continue
@@ -1205,7 +1342,9 @@ scan_direct_mdesk_instances() {
     done
     [ "${worker_argument}" = "yes" ] && continue
 
-    cached_version="${version_cache["${executable}"]:-}"
+    version_file="${raw_executable}"
+    [ -f "${version_file}" ] && [ -r "${version_file}" ] || version_file="${executable}"
+    cached_version="${version_cache["${version_file}"]:-}"
     if [ -n "${cached_version}" ]; then
       if [ "${cached_version}" = "__none__" ]; then
         version=""
@@ -1213,8 +1352,8 @@ scan_direct_mdesk_instances() {
         version="${cached_version}"
       fi
     else
-      version="$(detect_binary_version "${executable}" || true)"
-      version_cache["${executable}"]="${version:-__none__}"
+      version="$(detect_binary_version "${version_file}" || true)"
+      version_cache["${version_file}"]="${version:-__none__}"
     fi
 
     candidate="no"
@@ -1247,6 +1386,7 @@ select_direct_mdesk_instance() {
   local selected=0
   local input=""
   local index=0
+  local candidate_port=""
 
   if [ "${DIRECT_SCAN_DONE}" != "yes" ]; then
     scan_direct_mdesk_instances
@@ -1287,7 +1427,15 @@ select_direct_mdesk_instance() {
     done
   else
     selected=0
-    warn "检测到多个直接运行的 MDesk 实例；非交互模式将使用第一个实例：PID ${DIRECT_CANDIDATE_PIDS[0]}，${DIRECT_CANDIDATE_PATHS[0]}"
+    for ((index = 0; index < count; index++)); do
+      candidate_port="$(process_option_argument "${DIRECT_CANDIDATE_PIDS[${index}]}" "-port" || true)"
+      [ -n "${candidate_port}" ] || candidate_port="${DEFAULT_PORT}"
+      if pid_owns_listening_port "${DIRECT_CANDIDATE_PIDS[${index}]}" "${candidate_port}"; then
+        selected="${index}"
+        break
+      fi
+    done
+    warn "检测到多个直接运行的 MDesk 实例；非交互模式将使用正在监听端口的实例：PID ${DIRECT_CANDIDATE_PIDS[${selected}]}，${DIRECT_CANDIDATE_PATHS[${selected}]}"
   fi
 
   configure_direct_run_instance \
@@ -1311,6 +1459,9 @@ print_direct_run_summary() {
     arguments+=" ${quoted}"
   done
   [ -z "${arguments}" ] || info "重启参数：${arguments# }"
+  if [ "${DIRECT_RUN_SUPERVISOR}" = "yes" ]; then
+    info "托管方式：外部启动器托管（父进程 PID ${DIRECT_RUN_SUPERVISOR_PID:-未知}，升级时替换程序文件后由外部启动器重新拉起）"
+  fi
 }
 process_option_argument() {
   local pid="$1"
@@ -1678,10 +1829,14 @@ detect_service_mode() {
       sysv)
         [ -d /etc/init.d ] || die "已指定 SysV，但系统没有 /etc/init.d。"
         ;;
+      supervised)
+        [ "${DIRECT_RUN_DETECTED}" = "yes" ] ||
+          die "已指定 supervised，但当前未检测到直接运行的 M•Desk 实例。"
+        ;;
       process)
         ;;
       *)
-        die "MDESK_SERVICE_MODE 只能是 systemd、openrc、sysv 或 process。"
+        die "MDESK_SERVICE_MODE 只能是 systemd、openrc、sysv、process 或 supervised。"
         ;;
     esac
     printf '%s' "${override}"
@@ -1714,6 +1869,7 @@ service_mode_label() {
     openrc) printf 'OpenRC' ;;
     sysv) printf 'SysV init' ;;
     process) printf '后台进程 + cron 开机启动（如可用）' ;;
+    supervised) printf '外部启动器托管（由启动器自动拉起）' ;;
     *) printf '未知' ;;
   esac
 }
@@ -2741,6 +2897,22 @@ run_update_worker() {
   return 1
 }
 
+# Sidecar guards (easytier / cloudflared) are started by MDesk itself with the
+# same binary file, so they look like extra "MDesk instances". They must never be
+# chosen as the instance to upgrade or to restart from.
+process_is_sidecar_guard() {
+  local pid="${1:-}"
+
+  case "${pid}" in
+    ''|*[!0-9]*) return 1 ;;
+  esac
+  [ -r "/proc/${pid}/environ" ] || return 1
+  # Keep stderr closed before opening the file: reading /proc/<pid>/environ may
+  # still be denied by ptrace restrictions even for root.
+  tr '\000' '\n' 2>/dev/null <"/proc/${pid}/environ" |
+    grep -qx 'MDESK_SIDECAR_GUARD=1'
+}
+
 process_is_mdesk_pid() {
   local pid="${1:-}"
   local exe=""
@@ -2751,22 +2923,30 @@ process_is_mdesk_pid() {
     ''|*[!0-9]*) return 1 ;;
   esac
   kill -0 "${pid}" 2>/dev/null || return 1
+  # Sidecar guards (easytier / cloudflared) share the same binary file but are
+  # not the main service process. Killing them would tear down the tunnel
+  # children along with them, so they never count as a MDesk service process.
+  if process_is_sidecar_guard "${pid}"; then
+    return 1
+  fi
 
   exe="$(readlink "/proc/${pid}/exe" 2>/dev/null || true)"
   case "${exe}" in
     *" (deleted)") exe="${exe% (deleted)}" ;;
   esac
+  exe="$(normalize_mdesk_executable_path "${exe}" "${pid}")"
   cmdline="$(tr '\000' ' ' <"/proc/${pid}/cmdline" 2>/dev/null || true)"
 
   for candidate in "${BINARY:-}" "${OLD_BINARY:-}"; do
     [ -n "${candidate}" ] || continue
+    candidate="$(normalize_mdesk_executable_path "${candidate}")"
     [ "${exe}" = "${candidate}" ] && return 0
     case " ${cmdline} " in
       *" ${candidate} "*) return 0 ;;
     esac
   done
   if [ -n "${OLD_INSTALL_DIR:-}" ]; then
-    candidate="${OLD_INSTALL_DIR}/MDesk"
+    candidate="$(normalize_mdesk_executable_path "${OLD_INSTALL_DIR}/MDesk")"
     [ "${exe}" = "${candidate}" ] && return 0
     case " ${cmdline} " in
       *" ${candidate} "*) return 0 ;;
@@ -2837,12 +3017,14 @@ refresh_direct_run_pid() {
   local pid_file_pid=""
 
   [ "${DIRECT_RUN_DETECTED}" = "yes" ] || return 0
-  if process_is_mdesk_pid "${DIRECT_RUN_PID}"; then
+  if [ -n "${DIRECT_RUN_PID}" ] && ! process_is_sidecar_guard "${DIRECT_RUN_PID}" &&
+     process_is_mdesk_pid "${DIRECT_RUN_PID}"; then
     return 0
   fi
   if [ -r "${PID_FILE}" ]; then
     pid_file_pid="$(head -n 1 "${PID_FILE}" 2>/dev/null || true)"
-    if process_is_mdesk_pid "${pid_file_pid}"; then
+    if [ -n "${pid_file_pid}" ] && ! process_is_sidecar_guard "${pid_file_pid}" &&
+       process_is_mdesk_pid "${pid_file_pid}"; then
       DIRECT_RUN_PID="${pid_file_pid}"
       return 0
     fi
@@ -2853,12 +3035,18 @@ refresh_direct_run_pid() {
     [ -d "${pid_path}" ] || continue
     pid="${pid_path##*/}"
     [ "${pid}" = "$$" ] && continue
+    process_is_sidecar_guard "${pid}" && continue
     executable="$(readlink "/proc/${pid}/exe" 2>/dev/null || true)"
     case "${executable}" in
       *" (deleted)") executable="${executable% (deleted)}" ;;
     esac
+    executable="$(normalize_mdesk_executable_path "${executable}" "${pid}")"
     if [ "${executable}" = "${BINARY}" ]; then
-      DIRECT_RUN_PID="${pid}"
+      # The replacement pid may be a different instance than the recorded one
+      # (for example after the previous instance was restarted), so rebuild the
+      # captured working directory and argument list instead of reusing stale
+      # values from the configuration file.
+      configure_direct_run_instance "${pid}" "${executable}" "${INSTALLED_VERSION}"
       return 0
     fi
   done
@@ -2872,7 +3060,10 @@ stop_mdesk_processes() {
   local running="no"
   local -a pids=()
 
-  if [ "${DIRECT_RUN_DETECTED}" = "yes" ]; then
+  if [ "${DIRECT_RUN_DETECTED}" = "yes" ] && [ "${SERVICE_MODE}" != "supervised" ]; then
+    if ! { [ -n "${DIRECT_RUN_PID}" ] && process_is_mdesk_pid "${DIRECT_RUN_PID}"; }; then
+      refresh_direct_run_pid || true
+    fi
     if [ -n "${DIRECT_RUN_PID}" ] &&
        process_is_mdesk_pid "${DIRECT_RUN_PID}"; then
       pids+=("${DIRECT_RUN_PID}")
@@ -2930,6 +3121,14 @@ service_is_active() {
     sysv)
       [ -x "${INIT_SCRIPT}" ] && "${INIT_SCRIPT}" status >/dev/null 2>&1
       ;;
+    supervised)
+      [ "${DIRECT_RUN_DETECTED}" = "yes" ] || return 1
+      if [ -n "${DIRECT_RUN_PID}" ] &&
+         process_is_mdesk_pid "${DIRECT_RUN_PID}"; then
+        return 0
+      fi
+      refresh_direct_run_pid
+      ;;
     process)
       if [ "${DIRECT_RUN_DETECTED}" = "yes" ] &&
          [ -n "${DIRECT_RUN_PID}" ] &&
@@ -2963,6 +3162,10 @@ Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=15s
 KillSignal=SIGTERM
+# Only stop the main process: the sidecar guards (easytier / cloudflared) and
+# their tunnel children must survive a service stop or a self-update so the
+# network tunnel keeps running.
+KillMode=process
 LimitNOFILE=65535
 UMask=0022
 
@@ -3250,10 +3453,57 @@ wait_port_released() {
   return 1
 }
 
+supervised_wait_for_respawn() {
+  local previous_pid="${1:-}"
+  local deadline=$((SECONDS + SUPERVISED_RESTART_TIMEOUT))
+  local pid=""
+
+  while [ "${SECONDS}" -lt "${deadline}" ]; do
+    pid=""
+    if [ "${DIRECT_RUN_DETECTED}" = "yes" ]; then
+      if [ -n "${DIRECT_RUN_PID}" ] && [ "${DIRECT_RUN_PID}" != "${previous_pid}" ] &&
+         process_is_mdesk_pid "${DIRECT_RUN_PID}"; then
+        pid="${DIRECT_RUN_PID}"
+      elif refresh_direct_run_pid &&
+           [ -n "${DIRECT_RUN_PID}" ] && [ "${DIRECT_RUN_PID}" != "${previous_pid}" ]; then
+        pid="${DIRECT_RUN_PID}"
+      fi
+    else
+      pid="$(running_mdesk_pid || true)"
+      [ "${pid}" != "${previous_pid}" ] || pid=""
+    fi
+    if [ -n "${pid}" ] && pid_owns_listening_port "${pid}" "${PORT}"; then
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+supervise_restart() {
+  local previous_pid=""
+
+  if [ "${DIRECT_RUN_DETECTED}" = "yes" ]; then
+    refresh_direct_run_pid || true
+    if [ -n "${DIRECT_RUN_PID}" ] && process_is_mdesk_pid "${DIRECT_RUN_PID}"; then
+      previous_pid="${DIRECT_RUN_PID}"
+    fi
+  else
+    previous_pid="$(running_mdesk_pid || true)"
+  fi
+
+  stop_mdesk_processes || true
+  if ! supervised_wait_for_respawn "${previous_pid}"; then
+    return 1
+  fi
+  wait_http_ready
+}
 start_background_process() {
   local pid=""
+  local attempt=0
   local launch_dir="${INSTALL_DIR}"
-  local -a launch_args=(-port "${PORT}" -scheme "${SCHEME}" -data "${DATA_DIR}" -log "${LOG_FILE}")
+  local using_runtime_args="no"
+  local -a default_args=(-port "${PORT}" -scheme "${SCHEME}" -data "${DATA_DIR}" -log "${LOG_FILE}")
+  local -a launch_args=("${default_args[@]}")
 
   if service_is_active; then
     return 0
@@ -3266,26 +3516,61 @@ start_background_process() {
   if [ "${DIRECT_RUN_DETECTED}" = "yes" ]; then
     launch_args=("${DIRECT_RUN_ARGS[@]}")
     [ -z "${DIRECT_RUN_CWD}" ] || launch_dir="${DIRECT_RUN_CWD}"
-  fi
-  [ -d "${launch_dir}" ] || launch_dir="${INSTALL_DIR}"
-  mkdir -p "${INSTALL_DIR}" "${DATA_DIR}" "$(dirname "${PID_FILE}")"
-  (
-    cd "${launch_dir}"
     if [ "${#launch_args[@]}" -gt 0 ]; then
-      nohup "${BINARY}" "${launch_args[@]}" >>"${CONSOLE_LOG}" 2>&1 &
+      using_runtime_args="yes"
     else
-      nohup "${BINARY}" >>"${CONSOLE_LOG}" 2>&1 &
+      launch_args=("${default_args[@]}")
     fi
-    printf '%s\n' "$!" >"${PID_FILE}"
-  )
-  sleep 1
-  pid="$(cat "${PID_FILE}" 2>/dev/null || true)"
-  if [ -n "${pid}" ] && process_is_mdesk_pid "${pid}"; then
-    if [ "${DIRECT_RUN_DETECTED}" = "yes" ]; then
-      DIRECT_RUN_PID="${pid}"
-    fi
-    return 0
   fi
+  if [ ! -d "${launch_dir}" ]; then
+    launch_dir="${INSTALL_DIR}"
+    launch_args=("${default_args[@]}")
+    using_runtime_args="no"
+  fi
+  mkdir -p "${INSTALL_DIR}" "${DATA_DIR}" "$(dirname "${PID_FILE}")"
+
+  # A direct-run instance keeps its own working directory and argument list.
+  # If those cannot bring the program back (for example the captured arguments
+  # belong to a stale helper process), retry once with the plain install
+  # parameters instead of leaving the service stopped.
+  while [ "${attempt}" -lt 2 ]; do
+    attempt=$((attempt + 1))
+    rm -f "${PID_FILE}"
+    (
+      cd "${launch_dir}" 2>/dev/null || cd "${INSTALL_DIR}" 2>/dev/null || true
+      if [ "${#launch_args[@]}" -gt 0 ]; then
+        nohup "${BINARY}" "${launch_args[@]}" >>"${CONSOLE_LOG}" 2>&1 &
+      else
+        nohup "${BINARY}" >>"${CONSOLE_LOG}" 2>&1 &
+      fi
+      printf '%s\n' "$!" >"${PID_FILE}"
+    ) || true
+    sleep 1
+    pid="$(cat "${PID_FILE}" 2>/dev/null || true)"
+    if [ -n "${pid}" ] && process_is_mdesk_pid "${pid}"; then
+      if [ "${DIRECT_RUN_DETECTED}" = "yes" ]; then
+        DIRECT_RUN_PID="${pid}"
+      fi
+      return 0
+    fi
+    if [ -n "${pid}" ] && kill -0 "${pid}" 2>/dev/null; then
+      # The process exists but its executable identity is not recognised yet;
+      # do not launch a duplicate instance.
+      [ "${DIRECT_RUN_DETECTED}" != "yes" ] || DIRECT_RUN_PID="${pid}"
+      return 0
+    fi
+    if [ "${using_runtime_args}" = "yes" ] && [ "${attempt}" -lt 2 ] && ! port_is_listening; then
+      warn "使用原运行参数启动失败，改用默认参数重试。"
+      launch_args=("${default_args[@]}")
+      using_runtime_args="no"
+    fi
+  done
+
+  warn "无法启动 M•Desk 后台进程：${BINARY}"
+  if [ -f "${CONSOLE_LOG}" ]; then
+    tail -n 20 "${CONSOLE_LOG}" >&2 || true
+  fi
+  rm -f "${PID_FILE}"
   return 1
 }
 
@@ -3331,6 +3616,17 @@ service_start() {
     sysv)
       "${INIT_SCRIPT}" start
       ;;
+    supervised)
+      if service_is_active; then
+        return 0
+      fi
+      warn "外部启动器当前未运行 M•Desk，改为按独立后台进程启动。"
+      SERVICE_MODE="process"
+      DIRECT_RUN_SUPERVISOR="no"
+      DIRECT_RUN_SUPERVISOR_PID=""
+      save_config || true
+      start_background_process
+      ;;
     process)
       start_background_process
       ;;
@@ -3356,7 +3652,7 @@ service_stop() {
     sysv)
       [ -x "${INIT_SCRIPT}" ] && "${INIT_SCRIPT}" stop >/dev/null 2>&1 || true
       ;;
-    process)
+    process|supervised)
       ;;
     *)
       return 1
@@ -3386,7 +3682,7 @@ running_mdesk_pid() {
           head -n 1 || true)"
       fi
       ;;
-    openrc|sysv|process)
+    openrc|sysv|process|supervised)
       if [ -r "${PID_FILE}" ]; then
         pid="$(head -n 1 "${PID_FILE}" 2>/dev/null || true)"
       fi
@@ -3408,10 +3704,12 @@ running_mdesk_pid() {
     [ -d "${pid_path}" ] || continue
     pid="${pid_path##*/}"
     [ "${pid}" = "$$" ] && continue
+    process_is_sidecar_guard "${pid}" && continue
     executable="$(readlink "/proc/${pid}/exe" 2>/dev/null || true)"
     case "${executable}" in
       *" (deleted)") executable="${executable% (deleted)}" ;;
     esac
+    executable="$(normalize_mdesk_executable_path "${executable}" "${pid}")"
     [ "${executable}" = "${BINARY}" ] || continue
     matching_pids+=("${pid}")
   done
@@ -3623,6 +3921,15 @@ service_restart() {
       wait_port_released || return 1
       start_background_process
       ;;
+    supervised)
+      local previous_pid=""
+      refresh_direct_run_pid || true
+      if [ -n "${DIRECT_RUN_PID}" ] && process_is_mdesk_pid "${DIRECT_RUN_PID}"; then
+        previous_pid="${DIRECT_RUN_PID}"
+      fi
+      stop_mdesk_processes || true
+      supervised_wait_for_respawn "${previous_pid}"
+      ;;
     *)
       return 1
       ;;
@@ -3661,6 +3968,14 @@ service_status() {
         return 0
       fi
       printf '%s 未运行\n' "${APP_DISPLAY_NAME}"
+      return 3
+      ;;
+    supervised)
+      if service_is_active; then
+        printf '%s 正在运行，PID %s（外部启动器托管）\n' "${APP_DISPLAY_NAME}" "${DIRECT_RUN_PID}"
+        return 0
+      fi
+      printf '%s 未运行（外部启动器托管）\n' "${APP_DISPLAY_NAME}"
       return 3
       ;;
     *)
@@ -4347,6 +4662,9 @@ disable_service_registration() {
     process)
       rm -f "${CRON_FILE}"
       ;;
+    supervised)
+      rm -f "${CRON_FILE}"
+      ;;
   esac
 }
 
@@ -4404,6 +4722,12 @@ register_service() {
         warn "当前系统没有 cron，后台进程已启动，但系统重启后不会自动恢复。"
       fi
       ;;
+    supervised)
+      if ! supervise_restart; then
+        warn "外部启动器未在预期时间内重新拉起 M•Desk。"
+        return 1
+      fi
+      ;;
     *)
       return 1
       ;;
@@ -4414,12 +4738,16 @@ fallback_to_process_service() {
   local failed_mode="${SERVICE_MODE:-}"
 
   case "${failed_mode}" in
-    systemd|openrc|sysv) ;;
+    systemd|openrc|sysv|supervised) ;;
     *) return 1 ;;
   esac
   [ -z "${MDESK_SERVICE_MODE:-}" ] || return 1
 
-  warn "$(service_mode_label "${failed_mode}") 服务注册或启动失败，正在自动降级为独立后台进程。"
+  if [ "${failed_mode}" = "supervised" ]; then
+    warn "外部启动器未能按预期重新拉起 M•Desk，正在自动降级为独立后台进程。"
+  else
+    warn "$(service_mode_label "${failed_mode}") 服务注册或启动失败，正在自动降级为独立后台进程。"
+  fi
   service_stop || true
   disable_service_registration || true
   remove_all_service_files || true
@@ -4428,6 +4756,8 @@ fallback_to_process_service() {
     return 1
   fi
   SERVICE_MODE="process"
+  DIRECT_RUN_SUPERVISOR="no"
+  DIRECT_RUN_SUPERVISOR_PID=""
   save_config || return 1
   write_controller || return 1
   register_service
@@ -4503,11 +4833,41 @@ restore_service_files() {
   return 0
 }
 
+# GNU install unlinks the target before writing. On NFS that leaves the running
+# inode behind a ".nfsXXXX" placeholder and can fail with "Device or resource
+# busy". Copy to a same-directory temp file and rename it over the target
+# instead, which is an atomic replace on NFS.
+install_mdesk_binary() {
+  local source="$1"
+  local target="$2"
+  local directory=""
+  local temp=""
+
+  directory="$(dirname "${target}")"
+  mkdir -p "${directory}" 2>/dev/null || true
+  temp="${directory}/.MDesk.new.$$"
+  rm -f "${temp}" 2>/dev/null || true
+  if ! cp -f "${source}" "${temp}"; then
+    rm -f "${temp}" 2>/dev/null || true
+    return 1
+  fi
+  if ! chmod 0755 "${temp}"; then
+    rm -f "${temp}" 2>/dev/null || true
+    return 1
+  fi
+  if ! mv -f "${temp}" "${target}"; then
+    rm -f "${temp}" 2>/dev/null || true
+    return 1
+  fi
+  sync 2>/dev/null || true
+  return 0
+}
+
 rollback_install() {
   local old_config="${TEMP_DIR}/old-mdesk.conf"
   local old_binary="${TEMP_DIR}/old-MDesk"
   local old_install_dir="${OLD_INSTALL_DIR:-${INSTALL_DIR}}"
-  local old_binary_path="${OLD_BINARY:-${BINARY}}"
+  local old_binary_path=""
   local old_service_mode="${OLD_SERVICE_MODE:-${SERVICE_MODE}}"
   local old_port="${OLD_PORT:-${PORT}}"
   local old_scheme="${OLD_SCHEME:-${DEFAULT_SCHEME}}"
@@ -4515,6 +4875,14 @@ rollback_install() {
   local old_log_file="${LOG_FILE}"
   local old_console_log="${CONSOLE_LOG}"
   local restored_version=""
+  local restore_failed="no"
+
+  if [ "${DIRECT_RUN_DETECTED}" = "yes" ] && [ "${DIRECT_RUN_SUPERVISOR}" = "yes" ] &&
+     [ -z "${MDESK_SERVICE_MODE:-}" ]; then
+    old_service_mode="supervised"
+  fi
+  old_binary_path="$(normalize_mdesk_executable_path "${OLD_BINARY:-${BINARY}}")"
+  [ -n "${old_binary_path}" ] || old_binary_path="${BINARY}"
 
   warn "安装未完成，正在恢复原安装。"
   service_stop || true
@@ -4529,19 +4897,28 @@ rollback_install() {
   fi
 
   if [ ! -f "${old_binary}" ]; then
-    warn "未找到升级前的二进制备份，无法恢复旧版本。"
-    return 1
+    warn "未找到升级前的二进制备份，无法恢复旧版本，仍会尝试启动现有程序。"
+    restore_failed="yes"
+  elif [ "${BINARY}" != "${old_binary_path}" ]; then
+    rm -f "${BINARY}" 2>/dev/null || true
+    mkdir -p "$(dirname "${old_binary_path}")"
+    if install_mdesk_binary "${old_binary}" "${old_binary_path}"; then
+      restored_version="$(detect_binary_version "${old_binary_path}" || true)"
+      INSTALLED_VERSION="${restored_version}"
+    else
+      restore_failed="yes"
+      warn "无法恢复升级前的二进制文件，仍会尝试启动现有程序。"
+    fi
+  else
+    if ! install_mdesk_binary "${old_binary}" "${old_binary_path}"; then
+      restore_failed="yes"
+      warn "无法恢复升级前的二进制文件，仍会尝试启动现有程序。"
+    fi
   fi
-  if [ "${BINARY}" != "${old_binary_path}" ]; then
-    rm -f "${BINARY}"
+  if [ "${restore_failed}" = "no" ] && [ -f "${old_binary_path}" ]; then
+    restored_version="$(detect_binary_version "${old_binary_path}" || true)"
+    INSTALLED_VERSION="${restored_version}"
   fi
-  mkdir -p "$(dirname "${old_binary_path}")"
-  if ! install -m 0755 "${old_binary}" "${old_binary_path}"; then
-    warn "无法恢复升级前的二进制文件。"
-    return 1
-  fi
-  restored_version="$(detect_binary_version "${old_binary_path}" || true)"
-  INSTALLED_VERSION="${restored_version}"
 
   INSTALL_DIR="${old_install_dir}"
   BINARY="${old_binary_path}"
@@ -4580,6 +4957,7 @@ rollback_install() {
      register_service >/dev/null 2>&1 &&
      wait_http_ready; then
     [ "${DIRECT_RUN_DETECTED}" != "yes" ] || save_config || true
+    [ "${restore_failed}" = "no" ] || warn "旧版本文件未能写回，但服务已重新启动，请检查 ${BINARY}。"
     success "原服务已恢复并通过健康检查。"
     return 0
   fi
@@ -4587,6 +4965,7 @@ rollback_install() {
   show_service_failure
   if fallback_to_process_service && wait_http_ready; then
     [ "${DIRECT_RUN_DETECTED}" != "yes" ] || save_config || true
+    [ "${restore_failed}" = "no" ] || warn "旧版本文件未能写回，但服务已重新启动，请检查 ${BINARY}。"
     success "原版本已自动降级为后台进程并通过健康检查。"
     return 0
   fi
@@ -4623,28 +5002,34 @@ apply_prepared_install() {
     info "正在停止旧服务。"
     SERVICE_MODE="${OLD_SERVICE_MODE:-${SERVICE_MODE}}"
     SCHEME="${old_scheme}"
-    service_stop || true
-    disable_service_registration || true
-    remove_all_service_files || true
+    if [ "${target_service_mode}" = "supervised" ]; then
+      info "检测到外部启动器托管的直接运行实例：将直接替换程序文件，再由外部启动器重新拉起。"
+      disable_service_registration || true
+      remove_all_service_files || true
+    else
+      service_stop || true
+      disable_service_registration || true
+      remove_all_service_files || true
 
-    PORT="${old_port}"
-    if ! wait_port_released; then
+      PORT="${old_port}"
+      if ! wait_port_released; then
+        PORT="${target_port}"
+        warn "旧服务停止后端口 ${old_port} 仍被占用，已取消本次安装。"
+        rollback_install || true
+        return 1
+      fi
       PORT="${target_port}"
-      warn "旧服务停止后端口 ${old_port} 仍被占用，已取消本次安装。"
-      rollback_install || true
-      return 1
-    fi
-    PORT="${target_port}"
-    if port_is_listening; then
-      warn "目标端口 ${PORT} 已被其他程序占用，已取消本次安装。"
-      rollback_install || true
-      return 1
+      if port_is_listening; then
+        warn "目标端口 ${PORT} 已被其他程序占用，已取消本次安装。"
+        rollback_install || true
+        return 1
+      fi
     fi
     SERVICE_MODE="${target_service_mode}"
   fi
   SCHEME="${target_scheme}"
 
-  if ! install -m 0755 "${TEMP_DIR}/MDesk.new" "${BINARY}"; then
+  if ! install_mdesk_binary "${TEMP_DIR}/MDesk.new" "${BINARY}"; then
     warn "无法写入新的 M•Desk 二进制文件。"
     rollback_install || true
     return 1
@@ -4666,7 +5051,11 @@ apply_prepared_install() {
   fi
   persist_installer || warn "安装已完成，但无法保存 mdeskctl update 所需的安装脚本副本。"
 
-  info "正在注册并启动 $(service_mode_label "${SERVICE_MODE}") 服务。"
+  if [ "${SERVICE_MODE}" = "supervised" ]; then
+    info "正在等待外部启动器重新拉起 $(version_display "${TARGET_VERSION}" "目标版本")。"
+  else
+    info "正在注册并启动 $(service_mode_label "${SERVICE_MODE}") 服务。"
+  fi
   if ! register_service; then
     show_service_failure
     if ! fallback_to_process_service; then
@@ -4708,6 +5097,21 @@ capture_existing_install() {
   fi
   if [ -f "${BINARY}" ]; then
     cp -p "${BINARY}" "${old_binary}"
+  else
+    # A failed earlier update may have renamed the running binary away. Back up
+    # the live inode instead so this install can still restore the old version.
+    local live_pid=""
+    local live_exe=""
+    live_pid="$(running_mdesk_pid 2>/dev/null || true)"
+    if [ -n "${live_pid}" ]; then
+      live_exe="$(readlink "/proc/${live_pid}/exe" 2>/dev/null || true)"
+      case "${live_exe}" in
+        *" (deleted)") live_exe="${live_exe% (deleted)}" ;;
+      esac
+      if [ -n "${live_exe}" ] && [ -f "${live_exe}" ]; then
+        cp -p "${live_exe}" "${old_binary}" || warn "无法备份正在运行的二进制：${live_exe}"
+      fi
+    fi
   fi
   backup_service_files
 }
@@ -4985,9 +5389,15 @@ action_install() {
     return 1
   fi
   if [ "${existing_direct_run}" = "yes" ] && [ -z "${MDESK_SERVICE_MODE:-}" ]; then
-    SERVICE_MODE="process"
+    SERVICE_MODE="$(direct_run_service_mode)"
   else
     SERVICE_MODE="$(detect_service_mode)"
+  fi
+  if [ "${existing_direct_run}" = "yes" ] && [ "${SERVICE_MODE}" = "supervised" ] &&
+     { [ "${PORT}" != "${default_port}" ] || [ "${SCHEME}" != "${current_scheme}" ]; }; then
+    warn "该实例由外部启动器托管，监听端口和访问协议由启动器参数决定，将保持原有端口 ${default_port} 与协议 $(scheme_label "${current_scheme}")。"
+    PORT="${default_port}"
+    SCHEME="${current_scheme}"
   fi
 
   info "CPU 架构：${ARCH}"
@@ -5057,7 +5467,7 @@ action_update() {
   fi
   capture_existing_install
   if [ "${DIRECT_RUN_DETECTED}" = "yes" ] && [ -z "${MDESK_SERVICE_MODE:-}" ]; then
-    SERVICE_MODE="process"
+    SERVICE_MODE="$(direct_run_service_mode)"
   else
     SERVICE_MODE="$(detect_service_mode)"
   fi
@@ -5148,6 +5558,9 @@ action_stop() {
     stop_mode="$(service_mode_label "${SERVICE_MODE}")"
   fi
   info "正在停止 M•Desk（模式：${stop_mode}）"
+  if [ "${SERVICE_MODE}" = "supervised" ] && ! is_appcenter_managed; then
+    warn "当前实例由外部启动器托管：停止后外部启动器可能会自动重新拉起 M•Desk。"
+  fi
   service_stop
   if wait_port_released; then
     success "M•Desk 已停止，端口 ${PORT} 已释放。"
@@ -5352,6 +5765,9 @@ action_uninstall() {
   fi
 
   info "正在停止服务并移除开机启动注册"
+  if [ "${SERVICE_MODE}" = "supervised" ]; then
+    warn "当前实例由外部启动器托管：卸载只会移除程序文件和配置，外部启动器之后可能仍会尝试启动 ${BINARY}。"
+  fi
   service_stop || true
   disable_service_registration || true
   remove_all_service_files || true
